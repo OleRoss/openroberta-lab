@@ -1,7 +1,7 @@
 {
 	"@metadata": {
 		"author": "Ellen Spertus <ellen.spertus@gmail.com>",
-		"lastupdated": "2026-11-05 14:36:20.012865",
+		"lastupdated": "2026-12-30 12:07:35.036607",
 		"locale": "en",
 		"messagedocumentation" : "qqq"
 	},
@@ -1612,6 +1612,9 @@
 	"ACTION_RELAY": "relay SRD-05VDC-SL-C",
 	"ACTION_RGBLED": "RGB LED",
 	"ACTION_STEPMOTOR": "step motor",
+	"ACTION_L293DMOTOR": "L293D motor",
+	"L293DMOTOR_RUN": "run",
+	"L293DMOTOR_RUN_TOOLTIP": "Runs an L293D shield motor at a signed speed from -100 to 100 percent. Negative values reverse direction and zero releases the motor.",
 	"ACTION_SERVO": "servo motor",
 	"ACTION_SERVO_ARDUINO": "servo motor SG90",
 	"ACTION_DIFFERENTIALDRIVE": "differential drive",
@@ -1640,6 +1643,7 @@
 	"LED_TOOLTIP": "Represents an LED.",
 	"MOTOR_TOOLTIP": "Represents a motor.",
 	"STEPMOTOR_TOOLTIP": "Represents a step motor.",
+	"L293DMOTOR_TOOLTIP": "Represents a DC motor connected to port M1, M2, M3 or M4 of an L293D Motor Shield.",
 	"SERVO_TOOLTIP": "Represents a servo motor.",
 	"JOYSTICK_TOOLTIP": "Represents a joystick.",
 	"QUADRGB_TOOLTIP": "Represent a Quad RGB sensor.",
@@ -2101,7 +2105,7 @@
 	"DISPLAY_TOOLTIP": "Represents a screen.",
 	"DISPLAY_TOOLTIP_SPIKE": "Represents a screen with a 5 x 5 LED matrix.",
 	"MODE_FORCE": "force",
-	"CONFIGURATION_ERROR_TIMER_CONFLICT": "These configuration blocks use the same internal timers and all three cannot be used together.",
+	"CONFIGURATION_ERROR_TIMER_CONFLICT": "These configuration blocks use the same internal timers and cannot be used together.",
 	"SOUND_DADADADUM": "dadadadum",
 	"SOUND_ENTERTAINER": "entertainer",
 	"SOUND_PRELUDE": "prelude",

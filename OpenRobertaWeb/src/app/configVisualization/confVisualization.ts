@@ -886,14 +886,16 @@ export class CircuitVisualization {
                         name = name || value_;
                         if (name) {
                             const fieldVal = block.getFieldValue(name);
-                            const connectedTo =
-                                value_ && this.robot.getPortByName(block.confBlock + ' ' + value_)
-                                    ? block.confBlock + ' ' + value_
-                                    : fieldVal && fieldVal !== '-' && this.robot.getPortByName(fieldVal)
-                                    ? fieldVal
-                                    : this.robot.getPortByName(name)
-                                    ? name
-                                    : null;
+                            const mappedPort = this.getMappedPort(block, name);
+                            const connectedTo = mappedPort
+                                ? mappedPort
+                                : value_ && this.robot.getPortByName(block.confBlock + ' ' + value_)
+                                ? block.confBlock + ' ' + value_
+                                : fieldVal && fieldVal !== '-' && this.robot.getPortByName(fieldVal)
+                                ? fieldVal
+                                : this.robot.getPortByName(name)
+                                ? name
+                                : null;
                             if (connectedTo) {
                                 const svgEl = input.isVisible() ? fieldGroup_ : block.inputList[0]?.fieldRow?.[0]?.textElement_;
                                 this.appendPortAndConnection(block, svgEl, name, connectedTo);
@@ -908,6 +910,15 @@ export class CircuitVisualization {
             }
         }
     };
+
+    /**
+     * A block may offer ports which are not robot ports, e.g. the outputs of a shield. It then maps them to the robot port to be connected with.
+     */
+    private getMappedPort(block: any, fieldName: string): string {
+        const portMap = block.visualizationPortMap && block.visualizationPortMap[fieldName];
+        const mappedPort = portMap && portMap[block.getFieldValue(fieldName)];
+        return mappedPort && this.robot.getPortByName(mappedPort) ? mappedPort : null;
+    }
 
     appendPortAndConnection = (block, svgElement, name, connectedTo) => {
         if (!svgElement || !svgElement.transform || svgElement.transform.baseVal.numberOfItems === 0) {
@@ -948,7 +959,9 @@ export class CircuitVisualization {
         connections = connections.map(({ name, ...others }) => ({
             name,
             ...others,
-            connectedTo: this.robot.getPortByName(block.confBlock + ' ' + block.getFieldValue(name))
+            connectedTo: this.getMappedPort(block, name)
+                ? this.getMappedPort(block, name)
+                : this.robot.getPortByName(block.confBlock + ' ' + block.getFieldValue(name))
                 ? block.confBlock + ' ' + block.getFieldValue(name)
                 : block.getFieldValue(name) || others.connectedTo,
         }));

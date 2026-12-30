@@ -2,6 +2,7 @@ package de.fhg.iais.roberta.worker.validate;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import de.fhg.iais.roberta.components.Project;
+import de.fhg.iais.roberta.hardware.L293DMotorShield;
 import de.fhg.iais.roberta.syntax.configuration.ConfigurationComponent;
 import de.fhg.iais.roberta.typecheck.NepoInfo;
 import de.fhg.iais.roberta.util.Key;
@@ -27,17 +29,57 @@ public class ArduinoConfigurationValidator {
 
     public void validateConfiguration(List<String> freePins) {
         List<String> currentFreePins = new ArrayList<>(freePins);
-        project.getConfigurationAst().getConfigurationComponents().forEach((k, v) -> checkPinOverlap(v, currentFreePins, freePins));
+        Collection<ConfigurationComponent> configurationComponents = project.getConfigurationAst().getConfigurationComponents().values();
+        configurationComponents.stream().filter(component -> !component.componentType.equals(SC.L293D_MOTOR))
+            .forEach(component -> checkPinOverlap(component, currentFreePins, freePins));
+        checkL293DMotorShield(configurationComponents, currentFreePins, freePins);
         project.getConfigurationAst().getConfigurationComponents().forEach((k, v) -> checkRgbInternalUse(v));
         if ( project.getRobot().equals("nano") || project.getRobot().equals("uno") ) {
             checkTimerOverlap(project.getConfigurationAst().getConfigurationComponents().values());
         }
     }
 
+    private void checkL293DMotorShield(Collection<ConfigurationComponent> configurationComponents, List<String> currentFreePins, List<String> availablePins) {
+        List<ConfigurationComponent> motors = configurationComponents.stream()
+            .filter(component -> component.componentType.equals(SC.L293D_MOTOR))
+            .collect(Collectors.toList());
+        if ( motors.isEmpty() ) {
+            return;
+        }
+
+        Map<String, List<ConfigurationComponent>> motorsByPort = new HashMap<>();
+        for ( ConfigurationComponent motor : motors ) {
+            String port = motor.getOptProperty("PORT");
+            if ( !L293DMotorShield.getPort(port).filter(L293DMotorShield.getSupportedPorts(project.getRobot())::contains).isPresent() ) {
+                addConfigurationError(motor, "CONFIGURATION_ERROR_MISSING_PIN");
+            } else {
+                motorsByPort.computeIfAbsent(port, key -> new ArrayList<>()).add(motor);
+            }
+        }
+        motorsByPort.values().stream().filter(components -> components.size() > 1).flatMap(Collection::stream)
+            .forEach(component -> addConfigurationError(component, "CONFIGURATION_ERROR_OVERLAPPING_PORTS"));
+
+        Set<String> shieldPins = L293DMotorShield.getOccupiedPins();
+        boolean missingPin = shieldPins.stream().anyMatch(pin -> !availablePins.contains(pin));
+        boolean overlappingPin = shieldPins.stream().anyMatch(pin -> availablePins.contains(pin) && !currentFreePins.contains(pin));
+        if ( missingPin || overlappingPin ) {
+            String error = missingPin ? "CONFIGURATION_ERROR_MISSING_PIN" : "CONFIGURATION_ERROR_OVERLAPPING_PORTS";
+            motors.forEach(component -> addConfigurationError(component, error));
+        }
+        currentFreePins.removeAll(shieldPins);
+    }
+
+    private void addConfigurationError(ConfigurationComponent component, String errorKey) {
+        project.addToErrorCounter(1, null);
+        project.setResult(Key.PROGRAM_INVALID_STATEMETNS);
+        project.addToConfAnnotationList(component.getProperty().blocklyId, NepoInfo.error(errorKey));
+    }
+
     private void checkTimerOverlap(Collection<ConfigurationComponent> configurationComponents) {
         List<ConfigurationComponent> buzzer = new ArrayList<ConfigurationComponent>();
         List<ConfigurationComponent> ir = new ArrayList<ConfigurationComponent>();
         List<ConfigurationComponent> servo = new ArrayList<ConfigurationComponent>();
+        List<ConfigurationComponent> timer2Motors = new ArrayList<ConfigurationComponent>();
         for ( ConfigurationComponent cc : configurationComponents ) {
             if ( cc.componentType.equals(SC.BUZZER) ) {
                 buzzer.add(cc);
@@ -45,14 +87,28 @@ public class ArduinoConfigurationValidator {
                 servo.add(cc);
             } else if ( cc.componentType.equals(SC.INFRARED) ) {
                 ir.add(cc);
+            } else if ( cc.componentType.equals(SC.L293D_MOTOR) && L293DMotorShield.usesTimer2(cc.getOptProperty("PORT")) ) {
+                timer2Motors.add(cc);
             }
         }
+        // timer 1: servo, timer 2: buzzer and the motors at M1 and M2, infrared needs one of them for its own
         if ( buzzer.size() > 0 && servo.size() > 0 && ir.size() > 0 ) {
-            project.addToErrorCounter(1, null);
-            project.setResult(Key.PROGRAM_INVALID_STATEMETNS);
-            Stream.of(buzzer, servo, ir).flatMap(i -> i.stream()).map(cc -> cc.getProperty().blocklyId)
-                .forEach(id -> project.addToConfAnnotationList(id, NepoInfo.error("CONFIGURATION_ERROR_TIMER_CONFLICT")));
+            addTimerConflict(buzzer, servo, ir);
         }
+        if ( timer2Motors.size() > 0 && buzzer.size() > 0 ) {
+            addTimerConflict(timer2Motors, buzzer);
+        }
+        if ( timer2Motors.size() > 0 && servo.size() > 0 && ir.size() > 0 ) {
+            addTimerConflict(timer2Motors, servo, ir);
+        }
+    }
+
+    @SafeVarargs
+    private final void addTimerConflict(List<ConfigurationComponent>... conflictingComponents) {
+        project.addToErrorCounter(1, null);
+        project.setResult(Key.PROGRAM_INVALID_STATEMETNS);
+        Stream.of(conflictingComponents).flatMap(Collection::stream).map(cc -> cc.getProperty().blocklyId)
+            .forEach(id -> project.addToConfAnnotationList(id, NepoInfo.error("CONFIGURATION_ERROR_TIMER_CONFLICT")));
     }
 
     public void checkPinOverlap(ConfigurationComponent configurationComponent, List<String> currentFreePins, List<String> availablePins) {

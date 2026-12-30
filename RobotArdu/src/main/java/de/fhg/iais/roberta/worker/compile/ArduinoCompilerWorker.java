@@ -1,8 +1,11 @@
 package de.fhg.iais.roberta.worker.compile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -27,6 +30,9 @@ import de.fhg.iais.roberta.worker.ICompilerWorker;
 public class ArduinoCompilerWorker implements ICompilerWorker {
 
     private static final Logger LOG = LoggerFactory.getLogger(ArduinoCompilerWorker.class);
+    private static final String L293D_MOTOR_HEADER_INCLUDE = "#include \"L293DMotor/L293DMotor.h\"";
+    private static final String L293D_MOTOR_HEADER_RESOURCE = "/arduino/L293DMotor/L293DMotor.h";
+    private static final String L293D_MOTOR_HEADER_PATH = "L293DMotor/L293DMotor.h";
 
     @Override
     public void execute(Project project) {
@@ -114,6 +120,9 @@ public class ArduinoCompilerWorker implements ICompilerWorker {
 
         String sourceDir = tempDir + token + "/" + programName + "/source/";
         String targetDir = tempDir + token + "/" + programName + "/target/";
+        if ( crosscompilerSource.contains(L293D_MOTOR_HEADER_INCLUDE) ) {
+            storeBundledHeader(Paths.get(sourceDir), L293D_MOTOR_HEADER_RESOURCE, L293D_MOTOR_HEADER_PATH);
+        }
         ArrayList<String> parameters = new ArrayList<String>();
 
         if ( SystemUtils.IS_OS_WINDOWS ) {
@@ -191,6 +200,21 @@ public class ArduinoCompilerWorker implements ICompilerWorker {
             LOG.info("compile {} program {} successful", robot, programName);
         } else {
             LOG.error("compile {} program {} failed with {}", robot, programName, result.getSecond());
+        }
+    }
+
+    static void storeBundledHeader(Path sourceDir, String resourcePath, String targetPath) {
+        Path headerPath = sourceDir.resolve(targetPath);
+        try ( InputStream headerStream = ArduinoCompilerWorker.class.getResourceAsStream(resourcePath) ) {
+            if ( headerStream == null ) {
+                throw new DbcException("Bundled Arduino header is missing: " + resourcePath);
+            }
+            Files.createDirectories(headerPath.getParent());
+            Files.copy(headerStream, headerPath, StandardCopyOption.REPLACE_EXISTING);
+        } catch ( IOException e ) {
+            String message = "Could not store bundled Arduino header: " + targetPath;
+            LOG.error(message, e);
+            throw new DbcException(message, e);
         }
     }
 }

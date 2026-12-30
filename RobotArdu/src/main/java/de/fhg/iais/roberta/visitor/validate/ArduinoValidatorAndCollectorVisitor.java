@@ -20,6 +20,7 @@ import de.fhg.iais.roberta.syntax.action.light.RgbLedOnAction;
 import de.fhg.iais.roberta.syntax.action.serial.SerialWriteAction;
 import de.fhg.iais.roberta.syntax.action.sound.PlayNoteAction;
 import de.fhg.iais.roberta.syntax.action.sound.ToneAction;
+import de.fhg.iais.roberta.syntax.actors.arduino.L293DMotorRunAction;
 import de.fhg.iais.roberta.syntax.actors.arduino.RelayAction;
 import de.fhg.iais.roberta.syntax.configuration.ConfigurationComponent;
 import de.fhg.iais.roberta.syntax.lang.functions.MathOnListFunct;
@@ -148,6 +149,18 @@ public class ArduinoValidatorAndCollectorVisitor extends CommonNepoAndMotorValid
             addErrorToPhrase(ledAction, "CONFIGURATION_ERROR_ACTOR_MISSING");
         } else {
             this.getBuilder(UsedHardwareBean.Builder.class).addUsedActor(new UsedActor(ledAction.port, SC.LED));
+        }
+        return null;
+    }
+
+    @Override
+    public Void visitL293DMotorRunAction(L293DMotorRunAction l293dMotorRunAction) {
+        requiredComponentVisited(l293dMotorRunAction, l293dMotorRunAction.speed);
+        ConfigurationComponent actor = this.robotConfiguration.optConfigurationComponent(l293dMotorRunAction.port);
+        if ( actor == null || !actor.componentType.equals(SC.L293D_MOTOR) ) {
+            addErrorToPhrase(l293dMotorRunAction, "CONFIGURATION_ERROR_ACTOR_MISSING");
+        } else {
+            usedHardwareBuilder.addUsedActor(new UsedActor(l293dMotorRunAction.port, SC.L293D_MOTOR));
         }
         return null;
     }

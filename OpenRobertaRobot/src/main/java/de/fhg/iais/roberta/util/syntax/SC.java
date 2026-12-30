@@ -3,6 +3,7 @@ package de.fhg.iais.roberta.util.syntax;
 public interface SC {
     String ROBOT = "ROBOT";
     String MOTOR = "MOTOR";
+    String L293D_MOTOR = "L293D_MOTOR";
     String MOTOR_REGULATION = "MOTOR_REGULATION";
     String MOTOR_REVERSE = "MOTOR_REVERSE";
     String MOTOR_DRIVE = "MOTOR_DRIVE";

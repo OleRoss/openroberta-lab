@@ -9,6 +9,7 @@ import de.fhg.iais.roberta.syntax.action.light.RgbLedOnAction;
 import de.fhg.iais.roberta.syntax.action.motor.MotorOnAction;
 import de.fhg.iais.roberta.syntax.action.sound.PlayNoteAction;
 import de.fhg.iais.roberta.syntax.action.sound.ToneAction;
+import de.fhg.iais.roberta.syntax.actors.arduino.L293DMotorRunAction;
 import de.fhg.iais.roberta.syntax.actors.arduino.RelayAction;
 import de.fhg.iais.roberta.syntax.lang.blocksequence.MainTask;
 import de.fhg.iais.roberta.syntax.neuralnetwork.NeuralNetworkAddClassifyData;
@@ -63,6 +64,8 @@ public interface IArduinoVisitor<V> extends IVisitor<V> {
     V visitClearDisplayAction(ClearDisplayAction clearDisplayAction);
 
     V visitLedAction(LedAction ledAction);
+
+    V visitL293DMotorRunAction(L293DMotorRunAction l293dMotorRunAction);
 
     V visitRgbLedOffAction(RgbLedOffAction rgbLedOffAction);
 

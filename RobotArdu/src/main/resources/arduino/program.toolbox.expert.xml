@@ -8,6 +8,13 @@
                     </block>
                 </value>
             </block>
+            <block type="robActions_l293dmotor_run">
+                <value name="POWER">
+                    <block type="math_number">
+                        <field name="NUM">50</field>
+                    </block>
+                </value>
+            </block>
             <block type="robActions_motor_on_for">
                 <field name="MOTORROTATION">ROTATIONS</field>
                 <value name="POWER">

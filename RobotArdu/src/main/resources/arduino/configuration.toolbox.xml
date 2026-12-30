@@ -4,6 +4,7 @@
         <block type="robConf_analogin" />
         <block type="robConf_servo" />
         <block type="robConf_stepmotor" />
+        <block type="robConf_l293dmotor" />
         <block type="robConf_relay" />
         <block type="robConf_lcd" />
         <block type="robConf_lcdi2c" />

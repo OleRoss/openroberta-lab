@@ -163,6 +163,18 @@ public class ArduinoConfigCompTest extends AstTest {
     }
 
     @Test
+    public void l293dMotor_make_ByDefault_ReturnInstanceOfConfigurationComponentClass() {
+        String expectedResult =
+            "BlockAST [project=[ConfigurationComponent[componentType=L293D_MOTOR,category=CONFIGURATION_ACTOR,userDefinedName=leftMotor,portName=leftMotor,componentProperties={PORT=M1}]]]";
+        UnitTestHelper.checkConfigAstEquality(testFactory, expectedResult, "/ast/config/arduino/robConf_l293dmotor.xml");
+    }
+
+    @Test
+    public void l293dMotor_astToBlock_XMLtoJAXBtoASTtoXML_ReturnsSameXML() throws Exception {
+        UnitTestHelper.checkConfigReverseTransformation(testFactory, "/ast/config/arduino/robConf_l293dmotor.xml");
+    }
+
+    @Test
     public void light_make_ByDefault_ReturnInstanceOfConfigurationComponentClass() {
         String expectedResult =
             "BlockAST [project=[ConfigurationComponent[componentType=LIGHT,category=CONFIGURATION_SENSOR,userDefinedName=L4,portName=L4,componentProperties={OUTPUT=A0}]]]";

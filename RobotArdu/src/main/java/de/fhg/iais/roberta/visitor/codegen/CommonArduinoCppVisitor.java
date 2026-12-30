@@ -12,6 +12,7 @@ import de.fhg.iais.roberta.bean.UsedHardwareBean;
 import de.fhg.iais.roberta.components.Category;
 import de.fhg.iais.roberta.components.ConfigurationAst;
 import de.fhg.iais.roberta.components.UsedSensor;
+import de.fhg.iais.roberta.hardware.L293DMotorShield;
 import de.fhg.iais.roberta.mode.action.MotorMoveMode;
 import de.fhg.iais.roberta.syntax.Phrase;
 import de.fhg.iais.roberta.syntax.action.display.ClearDisplayAction;
@@ -23,6 +24,7 @@ import de.fhg.iais.roberta.syntax.action.light.RgbLedOnAction;
 import de.fhg.iais.roberta.syntax.action.motor.MotorOnAction;
 import de.fhg.iais.roberta.syntax.action.sound.PlayNoteAction;
 import de.fhg.iais.roberta.syntax.action.sound.ToneAction;
+import de.fhg.iais.roberta.syntax.actors.arduino.L293DMotorRunAction;
 import de.fhg.iais.roberta.syntax.actors.arduino.RelayAction;
 import de.fhg.iais.roberta.syntax.configuration.ConfigurationComponent;
 import de.fhg.iais.roberta.syntax.lang.blocksequence.MainTask;
@@ -184,6 +186,14 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
             this.src.add("analogWrite(_led_", colors[i], "_", rgbLedOffAction.port, ", 0);");
             nlIndent();
         }
+        return null;
+    }
+
+    @Override
+    public final Void visitL293DMotorRunAction(L293DMotorRunAction l293dMotorRunAction) {
+        this.src.add("_motor_", l293dMotorRunAction.port, ".run(");
+        l293dMotorRunAction.speed.accept(this);
+        this.src.add(");");
         return null;
     }
 
@@ -557,7 +567,7 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
                     if ( this.getBean(UsedHardwareBean.class).isSensorUsed(SC.INFRARED) ) {
                         if ( this.configuration.getRobotName().equalsIgnoreCase("uno") ||
                             this.configuration.getRobotName().equalsIgnoreCase("nano") ) {
-                            if ( this.getBean(UsedHardwareBean.class).isActorUsed(SC.BUZZER) ) {
+                            if ( this.getBean(UsedHardwareBean.class).isActorUsed(SC.BUZZER) || isL293DMotorUsingTimer2() ) {
                                 headerFiles.add("#define IR_USE_AVR_TIMER1");
                             } else if ( this.getBean(UsedHardwareBean.class).isActorUsed(SC.SERVOMOTOR) ) {
                                 headerFiles.add("#define IR_USE_AVR_TIMER2");
@@ -621,6 +631,9 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
                 case SC.ANALOG_PIN:
                 case SC.ROBOT:
                     break;
+                case SC.L293D_MOTOR:
+                    headerFiles.add("#include \"L293DMotor/L293DMotor.h\"");
+                    break;
                 case SC.LSM9DS1:
                     headerFiles.add("#include <Arduino_LSM9DS1.h>");
                     break;
@@ -650,7 +663,16 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
         super.generateProgramPrefix(withWrapping);
     }
 
+    private boolean isL293DMotorUsingTimer2() {
+        return this.configuration.getConfigurationComponentsValues().stream()
+            .anyMatch(cc -> cc.componentType.equals(SC.L293D_MOTOR) && L293DMotorShield.usesTimer2(cc.getProperty("PORT")));
+    }
+
     private void generateConfigurationSetup() {
+        if ( this.configuration.isComponentTypePresent(SC.L293D_MOTOR) ) {
+            this.src.add("L293DMotor::setup();");
+            nlIndent();
+        }
         for ( ConfigurationComponent usedConfigurationBlock : this.configuration.getConfigurationComponentsValues() ) {
             switch ( usedConfigurationBlock.componentType ) {
                 case SC.ROBOT:
@@ -745,6 +767,7 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
                     nlIndent();
                     break;
                 case SC.STEPMOTOR:
+                case SC.L293D_MOTOR:
                     break;
                 case SC.SERVOMOTOR:
                     if ( this.getBean(UsedHardwareBean.class).isActorUsed(SC.SERVOMOTOR) ) {
@@ -929,6 +952,10 @@ public abstract class CommonArduinoCppVisitor extends NepoArduinoCppVisitor impl
                     break;
                 case SC.RELAY:
                     this.src.add("int _relay_", blockName, " = ", cc.getProperty("IN"), ";");
+                    nlIndent();
+                    break;
+                case SC.L293D_MOTOR:
+                    this.src.add("const L293DMotor _motor_", blockName, "(L293DMotor::", cc.getProperty("PORT"), ");");
                     nlIndent();
                     break;
                 case SC.STEPMOTOR:
